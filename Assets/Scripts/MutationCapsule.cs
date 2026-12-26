@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace MiniJam.World
 {
@@ -10,19 +11,23 @@ namespace MiniJam.World
     }
 
     [RequireComponent(typeof(SpriteRenderer))]
-    public class MutationCapsule : MonoBehaviour
+    public class MutationCapsule : MonoBehaviour, IInteractable
     {
         [Header("Mutation Capsule Sprites")]
         [SerializeField] private Sprite readySprite;
         [SerializeField] private Sprite openSprite;
         [SerializeField] private Sprite activeSprite;
 
-        [Header("State")]
+        [Header("State & Interaction")]
         [SerializeField] private MutationCapsuleState currentState = MutationCapsuleState.Ready;
+        [SerializeField] private string interactionPrompt = "Mutasyon Kapsülünü Kullan";
+        [SerializeField] private UnityEvent onInteract;
 
         private SpriteRenderer _spriteRenderer;
 
         public MutationCapsuleState CurrentState => currentState;
+        public string InteractionPrompt => interactionPrompt;
+        public bool CanInteract => true;
 
         private void Awake()
         {
@@ -54,6 +59,16 @@ namespace MiniJam.World
         public void SetReady() => SetState(MutationCapsuleState.Ready);
         public void OpenCapsule() => SetState(MutationCapsuleState.Open);
         public void ActivateMutation() => SetState(MutationCapsuleState.Active);
+
+        public void Interact()
+        {
+            if (currentState == MutationCapsuleState.Ready)
+                SetState(MutationCapsuleState.Open);
+            else if (currentState == MutationCapsuleState.Open)
+                SetState(MutationCapsuleState.Active);
+
+            onInteract?.Invoke();
+        }
 
         private void ApplyStateVisual()
         {
