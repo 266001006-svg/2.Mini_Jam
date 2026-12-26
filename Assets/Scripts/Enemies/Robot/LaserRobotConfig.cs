@@ -45,6 +45,11 @@ namespace MiniJam.Enemies.Robot
         [Min(0f)] public float attackCooldown = 2.0f;
         public Vector2 firePointOffset = new Vector2(0.55f, 0.25f);
 
+        [Header("Audio")]
+        public AudioClip laserFireSfx;
+        [Range(0f, 1f)] public float laserFireSfxVolume = 0.85f;
+        [Range(0f, 0.25f)] public float laserFireSfxPitchVariance = 0.06f;
+
         private void OnValidate()
         {
             if (loseTargetRange < detectionRange)

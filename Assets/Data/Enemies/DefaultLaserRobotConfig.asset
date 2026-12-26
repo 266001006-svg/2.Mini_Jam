@@ -44,3 +44,6 @@ MonoBehaviour:
   beamVisualDuration: 0.14
   attackCooldown: 2
   firePointOffset: {x: 0.55, y: 0.25}
+  laserFireSfx: {fileID: 8300000, guid: abfb3c7f3316c474bb9a5445f65892eb, type: 3}
+  laserFireSfxVolume: 0.85
+  laserFireSfxPitchVariance: 0.06

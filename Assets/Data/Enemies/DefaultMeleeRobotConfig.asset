@@ -45,3 +45,6 @@ MonoBehaviour:
   recoveryDuration: 0.35
   attackCooldown: 0.85
   punchLungeSpeed: 2.5
+  punchSfx: {fileID: 8300000, guid: fc26b869257140448a989432fb6aff93, type: 3}
+  punchSfxVolume: 0.85
+  punchSfxPitchVariance: 0.08

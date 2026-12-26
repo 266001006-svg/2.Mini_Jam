@@ -51,3 +51,7 @@ MonoBehaviour:
   dashDamage: 10
   dashKnockback: {x: 14, y: 5.5}
   dashHitboxSize: {x: 1.85, y: 2.15}
+  punchSfx: {fileID: 8300000, guid: fc26b869257140448a989432fb6aff93, type: 3}
+  punchSfxVolume: 0.95
+  punchSfxBasePitch: 0.85
+  punchSfxPitchVariance: 0.06

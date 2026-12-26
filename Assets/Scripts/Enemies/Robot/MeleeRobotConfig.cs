@@ -48,6 +48,11 @@ namespace MiniJam.Enemies.Robot
         [Min(0f)] public float attackCooldown = 0.9f;
         [Min(0f)] public float punchLungeSpeed = 2.6f;
 
+        [Header("Audio")]
+        public AudioClip punchSfx;
+        [Range(0f, 1f)] public float punchSfxVolume = 0.85f;
+        [Range(0f, 0.25f)] public float punchSfxPitchVariance = 0.08f;
+
         private void OnValidate()
         {
             if (loseTargetRange < detectionRange)

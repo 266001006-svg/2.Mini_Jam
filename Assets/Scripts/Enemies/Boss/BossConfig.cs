@@ -52,6 +52,12 @@ namespace MiniJam.Enemies.Boss
         public Vector2 dashKnockback = new Vector2(14f, 5.5f);
         public Vector2 dashHitboxSize = new Vector2(1.85f, 2.15f);
 
+        [Header("Audio")]
+        public AudioClip punchSfx;
+        [Range(0f, 1f)] public float punchSfxVolume = 0.95f;
+        [Range(0.5f, 1.5f)] public float punchSfxBasePitch = 0.85f;
+        [Range(0f, 0.25f)] public float punchSfxPitchVariance = 0.06f;
+
         private void OnValidate()
         {
             if (loseTargetRange < detectionRange)

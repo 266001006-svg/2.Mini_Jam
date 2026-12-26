@@ -29,6 +29,10 @@ namespace MiniJam.Enemies.Robot
         [SerializeField] private Color hurtTintColor = new Color(1f, 0.55f, 0.55f, 1f);
         [SerializeField] private Color deadTintColor = new Color(0.45f, 0.45f, 0.5f, 0.5f);
 
+        [Header("Audio")]
+        [SerializeField] private AudioSource sfxSource;
+        [SerializeField] private AudioClip punchSfxOverride;
+
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int IsChasingHash = Animator.StringToHash("IsChasing");
         private static readonly int IsDeadHash = Animator.StringToHash("IsDead");
@@ -76,6 +80,7 @@ namespace MiniJam.Enemies.Robot
                 punchVfxRenderer.enabled = false;
             }
 
+            EnsureSfxSource();
             CacheAnimatorParameters();
         }
 
@@ -200,6 +205,45 @@ namespace MiniJam.Enemies.Robot
                 UpdateDirectionalSprite();
             }
             SpawnPunchVfx(step);
+            PlayPunchSfx();
+        }
+
+        private void EnsureSfxSource()
+        {
+            if (sfxSource == null)
+            {
+                sfxSource = GetComponent<AudioSource>();
+            }
+
+            if (sfxSource == null)
+            {
+                sfxSource = gameObject.AddComponent<AudioSource>();
+                sfxSource.playOnAwake = false;
+                sfxSource.loop = false;
+                sfxSource.spatialBlend = 0.75f;
+                sfxSource.rolloffMode = AudioRolloffMode.Linear;
+                sfxSource.minDistance = 12f;
+                sfxSource.maxDistance = 26f;
+            }
+        }
+
+        private void PlayPunchSfx()
+        {
+            AudioClip clip = punchSfxOverride != null
+                ? punchSfxOverride
+                : (controller != null && controller.Config != null ? controller.Config.punchSfx : null);
+
+            if (clip == null)
+            {
+                return;
+            }
+
+            EnsureSfxSource();
+            float volume = controller != null && controller.Config != null ? controller.Config.punchSfxVolume : 0.85f;
+            float pitchVar = controller != null && controller.Config != null ? controller.Config.punchSfxPitchVariance : 0.08f;
+
+            sfxSource.pitch = pitchVar > 0f ? 1f + Random.Range(-pitchVar, pitchVar) : 1f;
+            sfxSource.PlayOneShot(clip, volume);
         }
 
         private void HandleDamaged(DamageInfo info, float currentHp, float maxHp)

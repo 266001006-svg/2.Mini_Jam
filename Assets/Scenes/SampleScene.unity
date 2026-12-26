@@ -1306,6 +1306,8 @@ MonoBehaviour:
   critLaserCoreColor: {r: 1, g: 0.78, b: 0.12, a: 1}
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  laserFireSfxOverride: {fileID: 0}
 --- !u!95 &174377511
 Animator:
   serializedVersion: 7
@@ -2029,6 +2031,8 @@ MonoBehaviour:
   critLaserCoreColor: {r: 1, g: 0.78, b: 0.12, a: 1}
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  laserFireSfxOverride: {fileID: 0}
 --- !u!95 &263029891
 Animator:
   serializedVersion: 7
@@ -2402,6 +2406,8 @@ MonoBehaviour:
   punchVfxDuration: 0.16
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  punchSfxOverride: {fileID: 0}
 --- !u!95 &288132352
 Animator:
   serializedVersion: 7
@@ -2753,6 +2759,8 @@ MonoBehaviour:
   punchVfxDuration: 0.16
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  punchSfxOverride: {fileID: 0}
 --- !u!95 &461424065
 Animator:
   serializedVersion: 7
@@ -3319,6 +3327,8 @@ MonoBehaviour:
   punchVfxDuration: 0.16
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  punchSfxOverride: {fileID: 0}
 --- !u!95 &529808223
 Animator:
   serializedVersion: 7
@@ -47573,6 +47583,8 @@ MonoBehaviour:
   critLaserCoreColor: {r: 1, g: 0.78, b: 0.12, a: 1}
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  laserFireSfxOverride: {fileID: 0}
 --- !u!95 &995142261
 Animator:
   serializedVersion: 7
@@ -48086,6 +48098,8 @@ MonoBehaviour:
   punchVfxDuration: 0.16
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  punchSfxOverride: {fileID: 0}
 --- !u!95 &1158488544
 Animator:
   serializedVersion: 7
@@ -48262,6 +48276,8 @@ MonoBehaviour:
   punchVfxDuration: 0.16
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  punchSfxOverride: {fileID: 0}
 --- !u!95 &1217119967
 Animator:
   serializedVersion: 7
@@ -48648,6 +48664,63 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!1001 &1296452000
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 455382782314673965, guid: 2887c25594f61484fb517cdedcd2fb86, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 455382782314673965, guid: 2887c25594f61484fb517cdedcd2fb86, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 455382782314673965, guid: 2887c25594f61484fb517cdedcd2fb86, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 455382782314673965, guid: 2887c25594f61484fb517cdedcd2fb86, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 455382782314673965, guid: 2887c25594f61484fb517cdedcd2fb86, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 455382782314673965, guid: 2887c25594f61484fb517cdedcd2fb86, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 455382782314673965, guid: 2887c25594f61484fb517cdedcd2fb86, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 455382782314673965, guid: 2887c25594f61484fb517cdedcd2fb86, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 455382782314673965, guid: 2887c25594f61484fb517cdedcd2fb86, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 455382782314673965, guid: 2887c25594f61484fb517cdedcd2fb86, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7737851483771015930, guid: 2887c25594f61484fb517cdedcd2fb86, type: 3}
+      propertyPath: m_Name
+      value: Level1Music
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 2887c25594f61484fb517cdedcd2fb86, type: 3}
 --- !u!1 &1296988156
 GameObject:
   m_ObjectHideFlags: 0
@@ -53158,6 +53231,8 @@ MonoBehaviour:
   critLaserCoreColor: {r: 1, g: 0.78, b: 0.12, a: 1}
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  laserFireSfxOverride: {fileID: 0}
 --- !u!95 &1494195538
 Animator:
   serializedVersion: 7
@@ -53357,6 +53432,8 @@ MonoBehaviour:
   critLaserCoreColor: {r: 1, g: 0.78, b: 0.12, a: 1}
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  laserFireSfxOverride: {fileID: 0}
 --- !u!95 &1550520861
 Animator:
   serializedVersion: 7
@@ -53465,6 +53542,8 @@ MonoBehaviour:
   critLaserCoreColor: {r: 1, g: 0.78, b: 0.12, a: 1}
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  laserFireSfxOverride: {fileID: 0}
 --- !u!95 &1551001422
 Animator:
   serializedVersion: 7
@@ -53550,6 +53629,8 @@ MonoBehaviour:
   punchVfxDuration: 0.16
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  punchSfxOverride: {fileID: 0}
 --- !u!95 &1554363034
 Animator:
   serializedVersion: 7
@@ -53658,6 +53739,8 @@ MonoBehaviour:
   critLaserCoreColor: {r: 1, g: 0.78, b: 0.12, a: 1}
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  laserFireSfxOverride: {fileID: 0}
 --- !u!95 &1597906252
 Animator:
   serializedVersion: 7
@@ -53885,6 +53968,8 @@ MonoBehaviour:
   punchVfxDuration: 0.16
   hurtTintColor: {r: 1, g: 0.55, b: 0.55, a: 1}
   deadTintColor: {r: 0.45, g: 0.45, b: 0.5, a: 0.5}
+  sfxSource: {fileID: 0}
+  punchSfxOverride: {fileID: 0}
 --- !u!95 &1673966148
 Animator:
   serializedVersion: 7
@@ -90359,3 +90444,4 @@ SceneRoots:
   - {fileID: 1041046864}
   - {fileID: 862872985}
   - {fileID: 205044944}
+  - {fileID: 1296452000}

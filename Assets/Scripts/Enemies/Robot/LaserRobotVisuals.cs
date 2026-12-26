@@ -43,6 +43,10 @@ namespace MiniJam.Enemies.Robot
         [SerializeField] private Color hurtTintColor = new Color(1f, 0.55f, 0.55f, 1f);
         [SerializeField] private Color deadTintColor = new Color(0.45f, 0.45f, 0.5f, 0.5f);
 
+        [Header("Audio")]
+        [SerializeField] private AudioSource sfxSource;
+        [SerializeField] private AudioClip laserFireSfxOverride;
+
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int IsAimingHash = Animator.StringToHash("IsAiming");
         private static readonly int IsDeadHash = Animator.StringToHash("IsDead");
@@ -95,6 +99,7 @@ namespace MiniJam.Enemies.Robot
             _beamPropBlock = new MaterialPropertyBlock();
             EnsureLineRenderers();
             EnsureMuzzleRenderer();
+            EnsureSfxSource();
             CacheAnimatorParameters();
 
             if (eyeGlowRenderer != null)
@@ -460,6 +465,61 @@ namespace MiniJam.Enemies.Robot
             if (animator != null && _hasFireParam)
             {
                 animator.SetTrigger(FireTriggerHash);
+            }
+
+            PlayLaserFireSfx(shotIndex);
+        }
+
+        private void EnsureSfxSource()
+        {
+            if (sfxSource == null)
+            {
+                sfxSource = GetComponent<AudioSource>();
+            }
+
+            if (sfxSource == null)
+            {
+                sfxSource = gameObject.AddComponent<AudioSource>();
+                sfxSource.playOnAwake = false;
+                sfxSource.loop = false;
+                sfxSource.spatialBlend = 0.75f;
+                sfxSource.rolloffMode = AudioRolloffMode.Linear;
+                sfxSource.minDistance = 14f;
+                sfxSource.maxDistance = 30f;
+            }
+        }
+
+        private void PlayLaserFireSfx(int shotIndex)
+        {
+            AudioClip clip = laserFireSfxOverride != null
+                ? laserFireSfxOverride
+                : (controller != null && controller.Config != null ? controller.Config.laserFireSfx : null);
+
+            if (clip == null)
+            {
+                return;
+            }
+
+            EnsureSfxSource();
+            float volume = controller != null && controller.Config != null ? controller.Config.laserFireSfxVolume : 0.85f;
+            float pitchVar = controller != null && controller.Config != null ? controller.Config.laserFireSfxPitchVariance : 0.06f;
+
+            // If clip is a longer sustained laser sound, avoid muddy overlapping during rapid multi-shot bursts
+            if (clip.length > 1.5f && shotIndex > 0 && sfxSource.isPlaying)
+            {
+                return;
+            }
+
+            sfxSource.pitch = pitchVar > 0f ? 1f + Random.Range(-pitchVar, pitchVar) : 1f;
+            if (clip.length > 1.5f)
+            {
+                sfxSource.clip = clip;
+                sfxSource.volume = volume;
+                sfxSource.Play();
+            }
+            else
+            {
+                sfxSource.PlayOneShot(clip, volume);
             }
         }
 
