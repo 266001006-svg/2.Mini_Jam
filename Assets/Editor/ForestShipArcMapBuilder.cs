@@ -16,26 +16,34 @@ namespace ForestShip.Editor
     /// </summary>
     public static class ForestShipArcMapBuilder
     {
-        private const int MapW = 64;
-        private const int MapH = 22;
+        private const int MapW = 116;
+        private const int MapH = 26;
         private const float CellSize = 32f / 36f; // 0.888889 units per block
         private const string BlockTileRoot = "Assets/Tiles/Blocks/";
 
-        // Sampled directly from the user's arc silhouette sketch (0 = bottom row, 21 = top row)
+        // Two-hill longer layout (116x26) with taller double-arch ceiling matching the exact style
         private static readonly int[] FloorTop = new int[]
         {
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 4, 4, 5,
-            6, 6, 7, 7, 8, 8, 8, 9, 9, 9, 8, 8, 8, 8, 7, 7,
-            6, 6, 5, 4, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 3, 4,
+            5, 6, 7, 8, 9, 9, 10, 10, 11, 11, 11, 11, 11, 10, 10, 9,
+            9, 8, 7, 6, 5, 4, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12,
+            12, 12, 12, 11, 11, 10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1,
+            1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0
         };
 
         private static readonly int[] CeilBot = new int[]
         {
-            6, 8, 10, 11, 11, 12, 12, 12, 13, 13, 13, 13, 14, 14, 15, 15,
-            15, 16, 16, 17, 17, 17, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18,
-            18, 18, 17, 17, 17, 16, 15, 15, 14, 14, 13, 13, 12, 12, 11, 11,
-            10, 10, 9, 9, 9, 9, 9, 9, 9, 9, 9, 10, 10, 10, 10, 10
+            9, 9, 10, 11, 12, 13, 14, 15, 16, 17, 17, 18, 18, 19, 19, 19,
+            20, 20, 21, 21, 21, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22,
+            22, 22, 21, 21, 21, 20, 20, 19, 19, 19, 18, 18, 17, 17, 17, 16,
+            16, 16, 16, 15, 15, 15, 15, 16, 16, 16, 16, 17, 17, 17, 18, 18,
+            19, 19, 19, 20, 20, 21, 21, 21, 22, 22, 22, 23, 23, 23, 23, 23,
+            23, 23, 23, 23, 23, 23, 22, 22, 22, 21, 21, 21, 20, 20, 19, 19,
+            19, 18, 18, 17, 17, 17, 16, 16, 15, 15, 15, 14, 14, 13, 13, 12,
+            12, 12, 11, 11
         };
 
         [MenuItem("Tools/Build Big Arc Map")]
@@ -155,13 +163,13 @@ namespace ForestShip.Editor
                 ceilTm.CompressBounds();
             }
 
-            // 4. Reposition side boundary walls to frame the full 64-block wide cavern
+            // 4. Reposition side boundary walls to frame the full 116-block wide cavern
             var wallLeft = GameObject.Find("WallLeft");
             if (wallLeft != null)
             {
                 Undo.RecordObject(wallLeft.transform, "Move WallLeft");
                 wallLeft.transform.position = new Vector3(origin.x - 0.5f, origin.y + 5f, 0f);
-                wallLeft.transform.localScale = new Vector3(1f, 2.1f, 1f);
+                wallLeft.transform.localScale = new Vector3(1f, 2.5f, 1f);
             }
 
             var wallRight = GameObject.Find("WallRight_ExitDoor");
@@ -176,7 +184,7 @@ namespace ForestShip.Editor
             Debug.Log($"[ForestShipArcMapBuilder] Built {MapW}x{MapH} arched map with repeating bulkhead background!");
         }
 
-        [MenuItem("Tools/Add Extra Windows")]
+        [MenuItem("Tools/Arrange All 5 Windows")]
         public static void AddExtraWindows()
         {
             var mapRoot = GameObject.Find("ForestShipMap");
@@ -190,16 +198,42 @@ namespace ForestShip.Editor
             Vector3 origin = gridGo.transform.position;
             Transform parent = mapRoot != null ? mapRoot.transform : null;
 
-            // Middle top: high inside the arched dome above the floor hill (col ~26, row ~13.5)
-            Vector3 midTopPos = new Vector3(origin.x + 26f * CellSize, origin.y + 13.5f * CellSize, 0f);
-            CreateMaskedWindow(parent, "Window_MiddleTop", midTopPos);
+            // Remove old loose first window objects (SpaceOutside / WindowFrame directly under ForestShipMap)
+            // so all 5 windows are cleanly grouped & aligned at uniform headroom above the ground.
+            if (parent != null)
+            {
+                var oldSpace = parent.Find("SpaceOutside");
+                if (oldSpace != null) Undo.DestroyObjectImmediate(oldSpace.gameObject);
+                var oldFrame = parent.Find("WindowFrame");
+                if (oldFrame != null) Undo.DestroyObjectImmediate(oldFrame.gameObject);
+            }
 
-            // Right bottom: inside the wide valley approaching the right exit door (col ~50, row ~4.2)
-            Vector3 rightBotPos = new Vector3(origin.x + 50f * CellSize, origin.y + 4.2f * CellSize, 0f);
-            CreateMaskedWindow(parent, "Window_RightBottom", rightBotPos);
+            // 1. Left entry valley (lifted higher off the floor)
+            CreateMaskedWindow(parent, "Window_LeftEntry",
+                new Vector3(origin.x + 8f * CellSize, origin.y + 8.0f * CellSize, 0f));
+
+            // 2. Above Hill 1 (centered nicely between hill peak 11 and ceiling crown 22)
+            CreateMaskedWindow(parent, "Window_MiddleTop",
+                new Vector3(origin.x + 26f * CellSize, origin.y + 16.8f * CellSize, 0f));
+
+            // 3. Middle valley between Hill 1 and Hill 2 (lifted higher off the valley floor)
+            CreateMaskedWindow(parent, "Window_CenterValley",
+                new Vector3(origin.x + 53f * CellSize, origin.y + 7.8f * CellSize, 0f));
+
+            // 4. Above Hill 2 (centered nicely between hill peak 12 and ceiling crown 23)
+            CreateMaskedWindow(parent, "Window_Hill2Top",
+                new Vector3(origin.x + 80f * CellSize, origin.y + 17.8f * CellSize, 0f));
+
+            // 5. Right exit stretch leading to WallRight_ExitDoor
+            CreateMaskedWindow(parent, "Window_ExitValley",
+                new Vector3(origin.x + 104f * CellSize, origin.y + 6.8f * CellSize, 0f));
+
+            // Remove legacy name if present
+            var legacyRight = GameObject.Find("Window_RightBottom");
+            if (legacyRight != null) Undo.DestroyObjectImmediate(legacyRight);
 
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-            Debug.Log("[ForestShipArcMapBuilder] Added Window_MiddleTop and Window_RightBottom with Sprite Masks and parallax.");
+            Debug.Log("[ForestShipArcMapBuilder] Arranged all 5 windows evenly across the 116-column two-hill map!");
         }
 
         private static void CreateMaskedWindow(Transform parent, string groupName, Vector3 worldPos)

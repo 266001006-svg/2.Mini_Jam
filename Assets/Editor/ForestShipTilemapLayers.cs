@@ -57,6 +57,43 @@ namespace ForestShip.Editor
             Debug.Log("[ForestShipTilemapLayers] Ensured BackgroundTilemap (-12), BackgroundObjectsTilemap (-6), and GroundTilemap (0).");
         }
 
+        [MenuItem("Tools/Fix Extra Tilemap Grid")]
+        public static void FixExtraTilemapGrid()
+        {
+            var blockGrid = GameObject.Find(GridName);
+            if (blockGrid == null)
+            {
+                Debug.LogError("[ForestShipTilemapLayers] Could not find BlockGrid.");
+                return;
+            }
+
+            // Find any separate Grid object that isn't BlockGrid
+            var grids = Object.FindObjectsByType<Grid>(FindObjectsSortMode.None);
+            int moved = 0;
+            foreach (var g in grids)
+            {
+                if (g.gameObject == blockGrid) continue;
+                // Move every child Tilemap into BlockGrid
+                for (int i = g.transform.childCount - 1; i >= 0; i--)
+                {
+                    var child = g.transform.GetChild(i);
+                    if (child.GetComponent<Tilemap>() != null)
+                    {
+                        Undo.SetTransformParent(child, blockGrid.transform, "Move Tilemap to BlockGrid");
+                        child.localPosition = Vector3.zero;
+                        moved++;
+                    }
+                }
+                if (g.transform.childCount == 0)
+                {
+                    Undo.DestroyObjectImmediate(g.gameObject);
+                }
+            }
+
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            Debug.Log($"[ForestShipTilemapLayers] Moved {moved} Tilemap(s) into BlockGrid and removed empty extra Grid(s).");
+        }
+
         private static GameObject EnsureTilemap(Transform parent, string name, int sortingOrder, bool withCollider)
         {
             Transform existing = parent.Find(name);
