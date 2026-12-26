@@ -978,7 +978,7 @@ Transform:
   m_GameObject: {fileID: 122800723}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 60.72, y: 1.685, z: 0}
+  m_LocalPosition: {x: 61.5, y: 1.69, z: 0}
   m_LocalScale: {x: 0.75, y: 0.75, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2332,7 +2332,7 @@ Transform:
   m_GameObject: {fileID: 287672330}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 79.71, y: 4.62875, z: 0}
+  m_LocalPosition: {x: 78.5, y: 4.63, z: 0}
   m_LocalScale: {x: 0.75, y: 0.75, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -3208,7 +3208,7 @@ Camera:
   far clip plane: 1000
   field of view: 34
   orthographic: 1
-  orthographic size: 7
+  orthographic size: 5.6
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -3233,7 +3233,7 @@ Transform:
   m_GameObject: {fileID: 519420028}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 13.5, y: 3.2, z: -10}
+  m_LocalPosition: {x: 9, y: 2.7487502, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3252,10 +3252,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniJam.Parkour.CameraFollow2D
   target: {fileID: 862872985}
-  offset: {x: 2.5, y: 1.5, z: -10}
+  offset: {x: 1.6, y: 1, z: -10}
   smoothTime: 0.14
-  lookAheadDistance: 1.8
-  minY: -2
+  lookAheadDistance: 1.3
+  minY: 0.8
 --- !u!1 &529808220
 GameObject:
   m_ObjectHideFlags: 0
@@ -4567,8 +4567,8 @@ Transform:
   m_GameObject: {fileID: 862872983}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 6.5, y: 2.45, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 6.5, y: 1.7487501, z: 0}
+  m_LocalScale: {x: 0.55, y: 0.55, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 684132546}
@@ -4680,8 +4680,8 @@ MonoBehaviour:
   actionMapName: Player
   attackActionName: PipeAttack
   attackDamage: 10
-  attackReach: 1.65
-  attackRadius: 1.25
+  attackReach: 1.25
+  attackRadius: 0.95
   attackOffset: {x: 0, y: 0.05}
   attackCooldown: 0.45
   hitKnockback: {x: 5.5, y: 2.5}
