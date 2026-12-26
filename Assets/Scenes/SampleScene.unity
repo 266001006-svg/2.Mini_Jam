@@ -619,8 +619,8 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 'A/D veya Sol/Sag: Hareket  |  Space / W / Yukari: Zipla  |  Shift: Dash 
-    |  C / Ctrl / S / Asagi: Egil-Kay  |  E: Boru ile Vur  |  R: Sifirla'
+  m_Text: 'A/D veya Sol/Sag: Hareket  |  Space / W / Yukari: Zipla & Cift Zipla 
+    |  Shift: Dash  |  E: Boru ile Vur  |  R: Sifirla'
 --- !u!222 &595589171
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -893,6 +893,7 @@ GameObject:
   m_Component:
   - component: {fileID: 684132546}
   - component: {fileID: 684132545}
+  - component: {fileID: 684132547}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -949,7 +950,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: a0450c8baa819d140a9da95d56b33eaa, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 2eff802d654c52749bc8f53156cd6650, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -968,13 +969,35 @@ Transform:
   m_GameObject: {fileID: 684132544}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0, y: -1.325, z: 0}
+  m_LocalScale: {x: 1.05, y: 1.05, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1480376654}
   m_Father: {fileID: 862872985}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &684132547
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 684132544}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 0f9891461e0b2a543afe941f5e476596, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &862872983
 GameObject:
   m_ObjectHideFlags: 0
@@ -989,6 +1012,7 @@ GameObject:
   - component: {fileID: 862872986}
   - component: {fileID: 862872984}
   - component: {fileID: 862872989}
+  - component: {fileID: 862872990}
   m_Layer: 7
   m_Name: Player
   m_TagString: Player
@@ -1010,13 +1034,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MiniJam.Parkour.PlayerParkourController
   inputActions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   actionMapName: Player
-  allowDownKeyCrouch: 1
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
   groundCheckDistance: 0.08
   groundCheckWidthFactor: 0.82
-  ceilingCheckPadding: 0.04
   moveSpeed: 8.5
   groundAcceleration: 65
   groundDeceleration: 75
@@ -1035,21 +1057,9 @@ MonoBehaviour:
   dashDuration: 0.16
   dashCooldown: 0.55
   allowAirDash: 1
-  crouchMoveSpeed: 4.2
-  slideSpeed: 13.5
-  slideDuration: 0.42
-  slideMinEntrySpeed: 4.5
-  slideCooldown: 0.25
-  crouchHeightRatio: 0.5
   visualRoot: {fileID: 684132546}
   visualRenderer: {fileID: 684132545}
-  handPivot: {fileID: 1480376654}
-  spriteFacingRight: {fileID: 21300000, guid: fedc3ec87125f1a46aede1fd473eab4d, type: 3}
-  spriteFacingLeft: {fileID: 21300000, guid: 63d4a5664811a5543b45b46b6c64a987, type: 3}
-  spriteIdle: {fileID: 21300000, guid: a0450c8baa819d140a9da95d56b33eaa, type: 3}
-  showIdleSpriteWhenStill: 1
   dashTintColor: {r: 0.55, g: 0.95, b: 1, a: 1}
-  visualLerpSpeed: 18
 --- !u!4 &862872985
 Transform:
   m_ObjectHideFlags: 0
@@ -1059,7 +1069,7 @@ Transform:
   m_GameObject: {fileID: 862872983}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: 0}
+  m_LocalPosition: {x: 0, y: 1.45, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1088,7 +1098,7 @@ MonoBehaviour:
   defaultBossDamage: 20
   contactKnockback: {x: 7, y: 4}
   fallKillY: -12
-  respawnDelay: 0.65
+  respawnDelay: 1
   allowQuickRestartKey: 1
   visualRenderer: {fileID: 684132545}
   damageFlashColor: {r: 1, g: 0.25, b: 0.25, a: 1}
@@ -1127,7 +1137,7 @@ CapsuleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Size: {x: 0.82, y: 1.8}
+  m_Size: {x: 0.95, y: 2.65}
   m_Direction: 0
 --- !u!50 &862872988
 Rigidbody2D:
@@ -1172,11 +1182,17 @@ MonoBehaviour:
   actionMapName: Player
   attackActionName: PipeAttack
   attackDamage: 10
-  attackReach: 1.25
-  attackRadius: 1.05
+  attackReach: 1.65
+  attackRadius: 1.25
   attackOffset: {x: 0, y: 0.05}
-  attackCooldown: 0.35
+  attackCooldown: 0.45
   hitKnockback: {x: 5.5, y: 2.5}
+  applyDirectKnockback: 1
+  transformKnockbackDistance: 1.6
+  transformKnockbackDuration: 0.14
+  knockbackWallMask:
+    serializedVersion: 2
+    m_Bits: 64
   enemyTag: Enemy
   bossTag: boss
   targetLayers:
@@ -1187,10 +1203,27 @@ MonoBehaviour:
   restAngle: -22
   windupAngle: 55
   swingEndAngle: -95
-  windupDuration: 0.05
-  strikeDuration: 0.11
-  recoveryDuration: 0.14
+  windupDuration: 0.07
+  strikeDuration: 0.15
+  recoveryDuration: 0.22
   swingFlashColor: {r: 1, g: 0.95, b: 0.65, a: 1}
+--- !u!114 &862872990
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 862872983}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e5c24d925b0be34682f705467d0ce01, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MiniJam.Parkour.PlayerSpriteAnimator
+  animator: {fileID: 684132547}
+  controller: {fileID: 862872984}
+  pipeAttack: {fileID: 862872989}
+  playerHealth: {fileID: 862872986}
+  runSpeedThreshold: 0.2
 --- !u!1 &914068251
 GameObject:
   m_ObjectHideFlags: 0
@@ -1419,7 +1452,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1480376654
 Transform:
   m_ObjectHideFlags: 0
