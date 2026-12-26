@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace MiniJam.World
 {
@@ -10,19 +11,24 @@ namespace MiniJam.World
     }
 
     [RequireComponent(typeof(SpriteRenderer))]
-    public class BossDoor : MonoBehaviour
+    public class BossDoor : MonoBehaviour, IInteractable
     {
         [Header("Boss Room Door Sprites")]
         [SerializeField] private Sprite lockedSprite;
         [SerializeField] private Sprite unlockedSprite;
         [SerializeField] private Sprite openSprite;
 
-        [Header("State")]
+        [Header("State & Interaction")]
         [SerializeField] private BossDoorState currentState = BossDoorState.Locked;
+        [SerializeField] private string lockedPrompt = "Kapı Kilitli";
+        [SerializeField] private string unlockedPrompt = "Boss Odasına Gir";
+        [SerializeField] private UnityEvent onInteract;
 
         private SpriteRenderer _spriteRenderer;
 
         public BossDoorState CurrentState => currentState;
+        public string InteractionPrompt => currentState == BossDoorState.Locked ? lockedPrompt : unlockedPrompt;
+        public bool CanInteract => currentState != BossDoorState.Locked;
 
         private void Awake()
         {
@@ -54,6 +60,15 @@ namespace MiniJam.World
         public void Unlock() => SetState(BossDoorState.Unlocked);
         public void Open() => SetState(BossDoorState.Open);
         public void Lock() => SetState(BossDoorState.Locked);
+
+        public void Interact()
+        {
+            if (currentState == BossDoorState.Unlocked)
+            {
+                Open();
+            }
+            onInteract?.Invoke();
+        }
 
         private void ApplyStateVisual()
         {
