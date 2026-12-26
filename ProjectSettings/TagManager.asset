@@ -2,10 +2,18 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!78 &1
 TagManager:
+<<<<<<< HEAD
+  serializedVersion: 3
+  tags:
+  - Enemy
+  - Damage
+  - boss
+=======
   tags:
   - Enemy
   - Boss
   - Interactable
+>>>>>>> 0b7392ca4be8cbd18fba2ff18abcabd5b2e37dd9
   layers:
   - Default
   - TransparentFX
@@ -14,8 +22,13 @@ TagManager:
   - Water
   - UI
   - Ground
+<<<<<<< HEAD
+  - Player
+  - Enemy
+=======
   - Interactable
   - 
+>>>>>>> 0b7392ca4be8cbd18fba2ff18abcabd5b2e37dd9
   - 
   - 
   - 
