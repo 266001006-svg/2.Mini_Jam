@@ -1,4 +1,5 @@
 using System.IO;
+using MiniJam.Enemies.Boss;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -13,6 +14,7 @@ namespace MiniJam.Enemies.Robot.Editor
         private const string ConfigFolder = "Assets/Data/Enemies";
         private const string DefaultConfigPath = "Assets/Data/Enemies/DefaultMeleeRobotConfig.asset";
         private const string DefaultLaserConfigPath = "Assets/Data/Enemies/DefaultLaserRobotConfig.asset";
+        private const string DefaultBossConfigPath = "Assets/Data/Enemies/DefaultBossConfig.asset";
 
         [MenuItem("Tools/Mini Jam/Create Test Melee Robot")]
         public static void CreateTestRobotMenu()
@@ -31,6 +33,42 @@ namespace MiniJam.Enemies.Robot.Editor
             GameObject laserRobot = CreateTestLaserRobot(new Vector3(6.8f, 0.6f, 0f), laserConfig, laserMat);
             Selection.activeGameObject = laserRobot;
             FocusSceneViewOnSelection();
+        }
+
+        [MenuItem("Tools/Mini Jam/Create Test Boss")]
+        public static void CreateTestBossMenu()
+        {
+            BossConfig bossConfig = EnsureDefaultBossConfig();
+            Material laserMat = EnsureLaserMaterial();
+            GameObject boss = CreateTestBoss(new Vector3(6f, 1.1f, 0f), bossConfig, laserMat);
+            Selection.activeGameObject = boss;
+            FocusSceneViewOnSelection();
+        }
+
+        [MenuItem("Tools/Mini Jam/Delete Test Boss")]
+        public static void DeleteTestBossMenu()
+        {
+            int removed = 0;
+
+            foreach (BossController boss in Object.FindObjectsByType<BossController>(FindObjectsSortMode.None))
+            {
+                if (boss != null)
+                {
+                    Undo.DestroyObjectImmediate(boss.gameObject);
+                    removed++;
+                }
+            }
+
+            GameObject namedBoss = GameObject.Find("TestBoss");
+            if (namedBoss != null)
+            {
+                Undo.DestroyObjectImmediate(namedBoss);
+                removed++;
+            }
+
+            Debug.Log(removed > 0
+                ? $"[MiniJam] Removed {removed} TestBoss object(s) from the scene."
+                : "[MiniJam] No TestBoss found in the scene.");
         }
 
         [MenuItem("Tools/Mini Jam/Create Melee Robot Test Arena")]
@@ -80,6 +118,15 @@ namespace MiniJam.Enemies.Robot.Editor
                 if (laser != null && IsLegacyBoxMob(laser.transform))
                 {
                     Undo.DestroyObjectImmediate(laser.gameObject);
+                    removed++;
+                }
+            }
+
+            foreach (BossController boss in Object.FindObjectsByType<BossController>(FindObjectsSortMode.None))
+            {
+                if (boss != null && IsLegacyBoxMob(boss.transform))
+                {
+                    Undo.DestroyObjectImmediate(boss.gameObject);
                     removed++;
                 }
             }
@@ -274,6 +321,78 @@ namespace MiniJam.Enemies.Robot.Editor
             return root;
         }
 
+        private static GameObject CreateTestBoss(
+            Vector3 position,
+            BossConfig config,
+            Material lineMaterial,
+            Transform parent = null)
+        {
+            EnsureTagExists("Boss");
+
+            Sprite idleLeft = MobAnimationBuilder.LoadMobSprite(MobAnimationBuilder.BossIdleLeft01Path, true, MobAnimationBuilder.BossPixelsPerUnit, true);
+            AnimatorController bossAnimController = AssetDatabase.LoadAssetAtPath<AnimatorController>(MobAnimationBuilder.BossControllerPath)
+                ?? MobAnimationBuilder.BuildBossAnimatorController();
+
+            GameObject root = new GameObject("Boss");
+            Undo.RegisterCreatedObjectUndo(root, "Create Boss");
+            root.tag = "Boss";
+            root.transform.SetParent(parent, false);
+            root.transform.position = position;
+
+            Rigidbody2D rb = root.AddComponent<Rigidbody2D>();
+            rb.gravityScale = 3f;
+            rb.mass = 4f;
+            rb.freezeRotation = true;
+            rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+
+            // 2x the size of the player character (~2.25 units tall).
+            BoxCollider2D collider = root.AddComponent<BoxCollider2D>();
+            collider.size = new Vector2(1.45f, 2.25f);
+
+            BossController controller = root.AddComponent<BossController>();
+
+            GameObject visualsObj = new GameObject("Visuals");
+            visualsObj.transform.SetParent(root.transform, false);
+            visualsObj.transform.localPosition = new Vector3(0f, -1.125f, 0f);
+
+            GameObject bodyObj = new GameObject("Body");
+            bodyObj.transform.SetParent(visualsObj.transform, false);
+            SpriteRenderer bodyRenderer = bodyObj.AddComponent<SpriteRenderer>();
+            bodyRenderer.sprite = idleLeft;
+            bodyRenderer.sortingOrder = 2;
+
+            GameObject eyeFirePointObj = new GameObject("EyeFirePoint");
+            eyeFirePointObj.transform.SetParent(visualsObj.transform, false);
+            eyeFirePointObj.transform.localPosition = new Vector3(-0.14f, 2.08f, 0f);
+
+            LineRenderer telegraphLine = CreateLineChild(visualsObj.transform, "BossTelegraphLine", lineMaterial, 10);
+            LineRenderer beamLine = CreateLineChild(visualsObj.transform, "BossLaserBeamLine", lineMaterial, 11);
+
+            Animator animator = visualsObj.AddComponent<Animator>();
+            animator.runtimeAnimatorController = bossAnimController;
+
+            BossVisuals visuals = visualsObj.AddComponent<BossVisuals>();
+
+            SerializedObject controllerSo = new SerializedObject(controller);
+            controllerSo.FindProperty("config").objectReferenceValue = config;
+            controllerSo.FindProperty("eyeFirePoint").objectReferenceValue = eyeFirePointObj.transform;
+            controllerSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject visualsSo = new SerializedObject(visuals);
+            visualsSo.FindProperty("controller").objectReferenceValue = controller;
+            visualsSo.FindProperty("visualRoot").objectReferenceValue = visualsObj.transform;
+            visualsSo.FindProperty("animator").objectReferenceValue = animator;
+            visualsSo.FindProperty("bodyRenderer").objectReferenceValue = bodyRenderer;
+            visualsSo.FindProperty("telegraphLine").objectReferenceValue = telegraphLine;
+            visualsSo.FindProperty("laserBeamLine").objectReferenceValue = beamLine;
+            visualsSo.ApplyModifiedPropertiesWithoutUndo();
+
+            MobAnimationBuilder.LoadLaserFxAssets(out Sprite[] muzzleSprites, out Texture2D[] beamTextures);
+            MobAnimationBuilder.AssignLaserFxProperties(visuals, muzzleSprites, beamTextures);
+
+            return root;
+        }
+
         private static LineRenderer CreateLineChild(Transform parent, string name, Material material, int sortingOrder)
         {
             GameObject lineObj = new GameObject(name);
@@ -403,6 +522,22 @@ namespace MiniJam.Enemies.Robot.Editor
 
             LaserRobotConfig config = ScriptableObject.CreateInstance<LaserRobotConfig>();
             AssetDatabase.CreateAsset(config, DefaultLaserConfigPath);
+            AssetDatabase.SaveAssets();
+            return config;
+        }
+
+        private static BossConfig EnsureDefaultBossConfig()
+        {
+            BossConfig existing = AssetDatabase.LoadAssetAtPath<BossConfig>(DefaultBossConfigPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            EnsureFolder(ConfigFolder);
+
+            BossConfig config = ScriptableObject.CreateInstance<BossConfig>();
+            AssetDatabase.CreateAsset(config, DefaultBossConfigPath);
             AssetDatabase.SaveAssets();
             return config;
         }
