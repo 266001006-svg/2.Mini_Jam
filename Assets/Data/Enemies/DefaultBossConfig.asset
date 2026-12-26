@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ebc980160bcf8c488ad6ad5346f23d0, type: 3}
+  m_Name: DefaultBossConfig
+  m_EditorClassIdentifier: Assembly-CSharp::MiniJam.Enemies.Boss.BossConfig
+  maxHealth: 250
+  hurtStunDuration: 0.1
+  hurtKnockbackResistance: 0.85
+  destroyDelayOnDeath: 1.5
+  detectionRange: 16
+  loseTargetRange: 20
+  enablePatrol: 1
+  patrolSpeed: 2
+  patrolTurnIdleDuration: 1.2
+  moveSpeed: 2.6
+  preferredCombatDistance: 3.5
+  stopAtLedges: 1
+  ledgeCheckOffset: {x: 0.95, y: -0.9}
+  ledgeCheckDistance: 1.1
+  wallCheckOffset: {x: 0.9, y: 0}
+  wallCheckDistance: 0.35
+  laserTelegraphDuration: 2
+  laserLockOnBeforeFire: 0.45
+  laserFireDuration: 3
+  laserDamageTickInterval: 0.5
+  laserBaseDamage: 5
+  laserDamageIncrement: 5
+  laserTickKnockback: {x: 1.5, y: 0.5}
+  laserMaxDistance: 20
+  laserCooldown: 5
+  aimLaserAtTarget: 1
+  laserTrackSpeed: 6.5
+  slowTrackWhileFiring: 0
+  firingTrackSpeed: 1.2
+  eyeFirePointOffset: {x: 0.55, y: 0.55}
+  dashTriggerRange: 9.5
+  dashWindupDuration: 0.4
+  dashSpeed: 14.5
+  dashDuration: 0.42
+  dashRecoverDuration: 0.55
+  dashCooldown: 3.5
+  dashDamage: 10
+  dashKnockback: {x: 14, y: 5.5}
+  dashHitboxSize: {x: 1.85, y: 2.15}

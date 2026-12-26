@@ -1,3 +1,4 @@
+using MiniJam.Enemies.Boss;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -10,6 +11,8 @@ namespace MiniJam.Enemies.Robot.Editor
         public const string MeleeAnimDir = "Assets/Art/Enemies/MeleeRobot/Animations";
         public const string LaserSpritesDir = "Assets/Art/Enemies/LaserRobot/Sprites";
         public const string LaserAnimDir = "Assets/Art/Enemies/LaserRobot/Animations";
+        public const string BossSpritesDir = "Assets/Art/Enemies/Boss/Sprites";
+        public const string BossAnimDir = "Assets/Art/Enemies/Boss/Animations";
 
         public const string MeleeRightPath = MeleeSpritesDir + "/MeleeMob_Right.png";
         public const string MeleeLeftPath = MeleeSpritesDir + "/MeleeMob_Left.png";
@@ -24,6 +27,12 @@ namespace MiniJam.Enemies.Robot.Editor
         public const string LaserEyeGlowPath = LaserSpritesDir + "/Laser_EyeGlow.png";
         public const string LaserFxDir = LaserSpritesDir + "/LaserFX";
         public const string LaserControllerPath = LaserAnimDir + "/LaserMob.controller";
+
+        public const string BossIdleRight01Path = BossSpritesDir + "/Idle/Boss_Idle_Right_01.png";
+        public const string BossIdleLeft01Path = BossSpritesDir + "/Idle/Boss_Idle_Left_01.png";
+        public const string BossFrontPath = BossSpritesDir + "/Idle/Boss_Front.png";
+        public const string BossControllerPath = BossAnimDir + "/Boss.controller";
+        public const float BossPixelsPerUnit = 112f;
 
         public static readonly string[] LaserMuzzlePaths =
         {
@@ -46,13 +55,17 @@ namespace MiniJam.Enemies.Robot.Editor
         {
             AnimatorController meleeController = BuildMeleeAnimatorController();
             AnimatorController laserController = BuildLaserAnimatorController();
-            RebindSceneMobAnimators(meleeController, laserController);
+            AnimatorController bossController = BuildBossAnimatorController();
+            RebindSceneMobAnimators(meleeController, laserController, bossController);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[MiniJam] Frame-by-frame PNG sprites, AnimatorControllers, and scene mob references updated.");
+            Debug.Log("[MiniJam] Melee, Laser, and Boss animations (including death clips & LaserFX) updated.");
         }
 
-        private static void RebindSceneMobAnimators(AnimatorController meleeController, AnimatorController laserController)
+        private static void RebindSceneMobAnimators(
+            AnimatorController meleeController,
+            AnimatorController laserController,
+            AnimatorController bossController)
         {
             LoadLaserFxAssets(out Sprite[] muzzleSprites, out Texture2D[] beamTextures);
 
@@ -76,6 +89,22 @@ namespace MiniJam.Enemies.Robot.Editor
                 }
 
                 LaserRobotVisuals visuals = laser.GetComponentInChildren<LaserRobotVisuals>();
+                if (visuals != null)
+                {
+                    AssignLaserFxProperties(visuals, muzzleSprites, beamTextures);
+                }
+            }
+
+            foreach (BossController boss in Object.FindObjectsByType<BossController>(FindObjectsSortMode.None))
+            {
+                Animator anim = boss.GetComponentInChildren<Animator>();
+                if (anim != null && bossController != null)
+                {
+                    anim.runtimeAnimatorController = bossController;
+                    EditorUtility.SetDirty(anim);
+                }
+
+                BossVisuals visuals = boss.GetComponentInChildren<BossVisuals>();
                 if (visuals != null)
                 {
                     AssignLaserFxProperties(visuals, muzzleSprites, beamTextures);
@@ -123,6 +152,39 @@ namespace MiniJam.Enemies.Robot.Editor
 
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(visualsComponent);
+        }
+
+        public static Sprite LoadMobSprite(string assetPath, bool bottomPivot = true, float pixelsPerUnit = 256f, bool pixelArt = true)
+        {
+            if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer)
+            {
+                bool changed = false;
+                if (importer.textureType != TextureImporterType.Sprite) { importer.textureType = TextureImporterType.Sprite; changed = true; }
+                if (importer.spriteImportMode != SpriteImportMode.Single) { importer.spriteImportMode = SpriteImportMode.Single; changed = true; }
+                if (!Mathf.Approximately(importer.spritePixelsPerUnit, pixelsPerUnit)) { importer.spritePixelsPerUnit = pixelsPerUnit; changed = true; }
+
+                FilterMode desiredFilter = pixelArt ? FilterMode.Point : FilterMode.Bilinear;
+                if (importer.filterMode != desiredFilter) { importer.filterMode = desiredFilter; changed = true; }
+                if (importer.textureCompression != TextureImporterCompression.Uncompressed) { importer.textureCompression = TextureImporterCompression.Uncompressed; changed = true; }
+
+                if (bottomPivot)
+                {
+                    TextureImporterSettings settings = new TextureImporterSettings();
+                    importer.ReadTextureSettings(settings);
+                    if (settings.spriteAlignment != (int)SpriteAlignment.BottomCenter ||
+                        Vector2.Distance(settings.spritePivot, new Vector2(0.5f, 0f)) > 0.001f)
+                    {
+                        settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+                        settings.spritePivot = new Vector2(0.5f, 0f);
+                        importer.SetTextureSettings(settings);
+                        changed = true;
+                    }
+                }
+
+                if (changed) importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
         }
 
         private static Sprite LoadLeftPivotSprite(string assetPath, float ppu)
@@ -173,65 +235,6 @@ namespace MiniJam.Enemies.Robot.Editor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
         }
 
-        public static Sprite LoadMobSprite(string assetPath, bool bottomPivot = true, float pixelsPerUnit = 256f, bool pixelArt = true)
-        {
-            if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer)
-            {
-                bool changed = false;
-                if (importer.textureType != TextureImporterType.Sprite)
-                {
-                    importer.textureType = TextureImporterType.Sprite;
-                    changed = true;
-                }
-
-                if (importer.spriteImportMode != SpriteImportMode.Single)
-                {
-                    importer.spriteImportMode = SpriteImportMode.Single;
-                    changed = true;
-                }
-
-                if (!Mathf.Approximately(importer.spritePixelsPerUnit, pixelsPerUnit))
-                {
-                    importer.spritePixelsPerUnit = pixelsPerUnit;
-                    changed = true;
-                }
-
-                FilterMode desiredFilter = pixelArt ? FilterMode.Point : FilterMode.Bilinear;
-                if (importer.filterMode != desiredFilter)
-                {
-                    importer.filterMode = desiredFilter;
-                    changed = true;
-                }
-
-                if (importer.textureCompression != TextureImporterCompression.Uncompressed)
-                {
-                    importer.textureCompression = TextureImporterCompression.Uncompressed;
-                    changed = true;
-                }
-
-                if (bottomPivot)
-                {
-                    TextureImporterSettings settings = new TextureImporterSettings();
-                    importer.ReadTextureSettings(settings);
-                    if (settings.spriteAlignment != (int)SpriteAlignment.BottomCenter ||
-                        Vector2.Distance(settings.spritePivot, new Vector2(0.5f, 0f)) > 0.001f)
-                    {
-                        settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
-                        settings.spritePivot = new Vector2(0.5f, 0f);
-                        importer.SetTextureSettings(settings);
-                        changed = true;
-                    }
-                }
-
-                if (changed)
-                {
-                    importer.SaveAndReimport();
-                }
-            }
-
-            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
-        }
-
         public static AnimatorController BuildMeleeAnimatorController()
         {
             EnsureFolder(MeleeAnimDir);
@@ -242,20 +245,21 @@ namespace MiniJam.Enemies.Robot.Editor
             LoadMobSprite(MeleeHookVfxPath, false, 128f, false);
             LoadMobSprite(MeleeStraightVfxPath, false, 128f, false);
 
-            Sprite[] walkR = LoadSequence(MeleeSpritesDir + "/Walk/MeleeMob_Walk_Right_", 4, right);
-            Sprite[] walkL = LoadSequence(MeleeSpritesDir + "/Walk/MeleeMob_Walk_Left_", 4, left);
-
-            Sprite[] rHookR = LoadSequence(MeleeSpritesDir + "/Attacks/MeleeMob_RightHook_Right_", 2, right);
-            Sprite[] rHookL = LoadSequence(MeleeSpritesDir + "/Attacks/MeleeMob_RightHook_Left_", 2, left);
-            Sprite[] lHookR = LoadSequence(MeleeSpritesDir + "/Attacks/MeleeMob_LeftHook_Right_", 2, right);
-            Sprite[] lHookL = LoadSequence(MeleeSpritesDir + "/Attacks/MeleeMob_LeftHook_Left_", 2, left);
-            Sprite[] straightR = LoadSequence(MeleeSpritesDir + "/Attacks/MeleeMob_Straight_Right_", 2, right);
-            Sprite[] straightL = LoadSequence(MeleeSpritesDir + "/Attacks/MeleeMob_Straight_Left_", 2, left);
+            Sprite[] walkR = LoadSequence(MeleeSpritesDir + "/Walk/MeleeMob_Walk_Right_", 4, right, 256f);
+            Sprite[] walkL = LoadSequence(MeleeSpritesDir + "/Walk/MeleeMob_Walk_Left_", 4, left, 256f);
+            Sprite[] rHookR = LoadSequence(MeleeSpritesDir + "/Attacks/MeleeMob_RightHook_Right_", 2, right, 256f);
+            Sprite[] rHookL = LoadSequence(MeleeSpritesDir + "/Attacks/MeleeMob_RightHook_Left_", 2, left, 256f);
+            Sprite[] lHookR = LoadSequence(MeleeSpritesDir + "/Attacks/MeleeMob_LeftHook_Right_", 2, right, 256f);
+            Sprite[] lHookL = LoadSequence(MeleeSpritesDir + "/Attacks/MeleeMob_LeftHook_Left_", 2, left, 256f);
+            Sprite[] straightR = LoadSequence(MeleeSpritesDir + "/Attacks/MeleeMob_Straight_Right_", 2, right, 256f);
+            Sprite[] straightL = LoadSequence(MeleeSpritesDir + "/Attacks/MeleeMob_Straight_Left_", 2, left, 256f);
+            Sprite[] deathR = LoadSequence(MeleeSpritesDir + "/Death/MeleeMob_Death_Right_", 4, right, 256f);
+            Sprite[] deathL = LoadSequence(MeleeSpritesDir + "/Death/MeleeMob_Death_Left_", 4, left, 256f);
 
             AnimationClip idleRight = CreateIdleClip(MeleeAnimDir + "/Melee_Idle_Right.anim", front != null ? front : right);
             AnimationClip idleLeft = CreateIdleClip(MeleeAnimDir + "/Melee_Idle_Left.anim", front != null ? front : left);
-            AnimationClip walkRight = CreateFrameWalkClip(MeleeAnimDir + "/Melee_Walk_Right.anim", walkR, 0.13f);
-            AnimationClip walkLeft = CreateFrameWalkClip(MeleeAnimDir + "/Melee_Walk_Left.anim", walkL, 0.13f);
+            AnimationClip walkRight = CreateFrameLoopClip(MeleeAnimDir + "/Melee_Walk_Right.anim", walkR, 0.13f);
+            AnimationClip walkLeft = CreateFrameLoopClip(MeleeAnimDir + "/Melee_Walk_Left.anim", walkL, 0.13f);
             AnimationClip turnRtoL = CreateTurnClip(MeleeAnimDir + "/Melee_Turn_RightToLeft.anim", right, front, left);
             AnimationClip turnLtoR = CreateTurnClip(MeleeAnimDir + "/Melee_Turn_LeftToRight.anim", left, front, right);
 
@@ -265,6 +269,8 @@ namespace MiniJam.Enemies.Robot.Editor
             AnimationClip leftHookL = CreateAttackFrameClip(MeleeAnimDir + "/Melee_LeftHook_Left.anim", lHookL[0], lHookL[1], left, 0.14f, 0.36f);
             AnimationClip straightPunchR = CreateAttackFrameClip(MeleeAnimDir + "/Melee_StraightPunch_Right.anim", straightR[0], straightR[1], right, 0.14f, 0.40f);
             AnimationClip straightPunchL = CreateAttackFrameClip(MeleeAnimDir + "/Melee_StraightPunch_Left.anim", straightL[0], straightL[1], left, 0.14f, 0.40f);
+            AnimationClip deathRight = CreateDeathClip(MeleeAnimDir + "/Melee_Death_Right.anim", deathR, 0.16f);
+            AnimationClip deathLeft = CreateDeathClip(MeleeAnimDir + "/Melee_Death_Left.anim", deathL, 0.16f);
 
             AnimatorController controller = GetOrResetController(MeleeControllerPath);
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
@@ -288,10 +294,12 @@ namespace MiniJam.Enemies.Robot.Editor
             AnimatorState sHookRR = AddState(sm, "RightHook_Right", rightHookR, new Vector3(800, -40, 0));
             AnimatorState sHookLR = AddState(sm, "LeftHook_Right", leftHookR, new Vector3(800, 30, 0));
             AnimatorState sStraightR = AddState(sm, "StraightPunch_Right", straightPunchR, new Vector3(800, 100, 0));
-
             AnimatorState sHookRL = AddState(sm, "RightHook_Left", rightHookL, new Vector3(800, 200, 0));
             AnimatorState sHookLL = AddState(sm, "LeftHook_Left", leftHookL, new Vector3(800, 270, 0));
             AnimatorState sStraightL = AddState(sm, "StraightPunch_Left", straightPunchL, new Vector3(800, 340, 0));
+
+            AnimatorState sDeathR = AddState(sm, "Death_Right", deathRight, new Vector3(260, -100, 0));
+            AnimatorState sDeathL = AddState(sm, "Death_Left", deathLeft, new Vector3(260, 390, 0));
 
             sm.defaultState = sIdleR;
 
@@ -300,8 +308,8 @@ namespace MiniJam.Enemies.Robot.Editor
             AddConditionTransition(sIdleL, sWalkL, false, 0.03f, ("Speed", AnimatorConditionMode.Greater, 0.15f));
             AddConditionTransition(sWalkL, sIdleL, false, 0.04f, ("Speed", AnimatorConditionMode.Less, 0.15f));
 
-            AddAnyTransition(sm, sTurnRtoL, ("Turn", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f));
-            AddAnyTransition(sm, sTurnLtoR, ("Turn", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f));
+            AddAnyTransition(sm, sTurnRtoL, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("Turn", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f));
+            AddAnyTransition(sm, sTurnLtoR, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("Turn", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f));
             AddExitTransition(sTurnRtoL, sIdleL);
             AddExitTransition(sTurnLtoR, sIdleR);
 
@@ -310,13 +318,13 @@ namespace MiniJam.Enemies.Robot.Editor
             AddConditionTransition(sWalkR, sWalkL, false, 0.02f, ("Facing", AnimatorConditionMode.Less, 0f));
             AddConditionTransition(sWalkL, sWalkR, false, 0.02f, ("Facing", AnimatorConditionMode.Greater, 0f));
 
-            AddAnyTransition(sm, sHookRR, ("Attack", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f), ("ComboStep", AnimatorConditionMode.Equals, 1f));
-            AddAnyTransition(sm, sHookLR, ("Attack", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f), ("ComboStep", AnimatorConditionMode.Equals, 2f));
-            AddAnyTransition(sm, sStraightR, ("Attack", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f), ("ComboStep", AnimatorConditionMode.Equals, 3f));
+            AddAnyTransition(sm, sHookRR, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("Attack", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f), ("ComboStep", AnimatorConditionMode.Equals, 1f));
+            AddAnyTransition(sm, sHookLR, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("Attack", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f), ("ComboStep", AnimatorConditionMode.Equals, 2f));
+            AddAnyTransition(sm, sStraightR, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("Attack", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f), ("ComboStep", AnimatorConditionMode.Equals, 3f));
 
-            AddAnyTransition(sm, sHookRL, ("Attack", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f), ("ComboStep", AnimatorConditionMode.Equals, 1f));
-            AddAnyTransition(sm, sHookLL, ("Attack", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f), ("ComboStep", AnimatorConditionMode.Equals, 2f));
-            AddAnyTransition(sm, sStraightL, ("Attack", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f), ("ComboStep", AnimatorConditionMode.Equals, 3f));
+            AddAnyTransition(sm, sHookRL, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("Attack", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f), ("ComboStep", AnimatorConditionMode.Equals, 1f));
+            AddAnyTransition(sm, sHookLL, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("Attack", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f), ("ComboStep", AnimatorConditionMode.Equals, 2f));
+            AddAnyTransition(sm, sStraightL, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("Attack", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f), ("ComboStep", AnimatorConditionMode.Equals, 3f));
 
             AddExitTransition(sHookRR, sIdleR);
             AddExitTransition(sHookLR, sIdleR);
@@ -324,6 +332,9 @@ namespace MiniJam.Enemies.Robot.Editor
             AddExitTransition(sHookRL, sIdleL);
             AddExitTransition(sHookLL, sIdleL);
             AddExitTransition(sStraightL, sIdleL);
+
+            AddAnyTransition(sm, sDeathR, ("IsDead", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f));
+            AddAnyTransition(sm, sDeathL, ("IsDead", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f));
 
             EditorUtility.SetDirty(controller);
             return controller;
@@ -338,10 +349,12 @@ namespace MiniJam.Enemies.Robot.Editor
             Sprite front = LoadMobSprite(LaserFrontPath, true, 256f, true);
             LoadMobSprite(LaserEyeGlowPath, false, 128f, false);
 
-            Sprite[] walkR = LoadSequence(LaserSpritesDir + "/Walk/LaserMob_Walk_Right_", 4, right);
-            Sprite[] walkL = LoadSequence(LaserSpritesDir + "/Walk/LaserMob_Walk_Left_", 4, left);
-            Sprite[] laserR = LoadSequence(LaserSpritesDir + "/Attack/LaserMob_Laser_Right_", 4, right);
-            Sprite[] laserL = LoadSequence(LaserSpritesDir + "/Attack/LaserMob_Laser_Left_", 4, left);
+            Sprite[] walkR = LoadSequence(LaserSpritesDir + "/Walk/LaserMob_Walk_Right_", 4, right, 256f);
+            Sprite[] walkL = LoadSequence(LaserSpritesDir + "/Walk/LaserMob_Walk_Left_", 4, left, 256f);
+            Sprite[] laserR = LoadSequence(LaserSpritesDir + "/Attack/LaserMob_Laser_Right_", 4, right, 256f);
+            Sprite[] laserL = LoadSequence(LaserSpritesDir + "/Attack/LaserMob_Laser_Left_", 4, left, 256f);
+            Sprite[] deathR = LoadSequence(LaserSpritesDir + "/Death/LaserMob_Death_Right_", 4, right, 256f);
+            Sprite[] deathL = LoadSequence(LaserSpritesDir + "/Death/LaserMob_Death_Left_", 4, left, 256f);
 
             AnimationClip idleRight = CreateLaserIdleClip(LaserAnimDir + "/Laser_Idle_Right.anim", front != null ? front : right, 0);
             AnimationClip idleLeft = CreateLaserIdleClip(LaserAnimDir + "/Laser_Idle_Left.anim", front != null ? front : left, 0);
@@ -353,6 +366,8 @@ namespace MiniJam.Enemies.Robot.Editor
             AnimationClip chargeL = CreateLaserChargeFrameClip(LaserAnimDir + "/Laser_Charge_Left.anim", laserL[0], laserL[1], -1);
             AnimationClip fireR = CreateLaserFireFrameClip(LaserAnimDir + "/Laser_Fire_Right.anim", laserR[2], laserR[3], 1);
             AnimationClip fireL = CreateLaserFireFrameClip(LaserAnimDir + "/Laser_Fire_Left.anim", laserL[2], laserL[3], -1);
+            AnimationClip deathRight = CreateDeathClip(LaserAnimDir + "/Laser_Death_Right.anim", deathR, 0.16f);
+            AnimationClip deathLeft = CreateDeathClip(LaserAnimDir + "/Laser_Death_Left.anim", deathL, 0.16f);
 
             AnimatorController controller = GetOrResetController(LaserControllerPath);
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
@@ -375,6 +390,8 @@ namespace MiniJam.Enemies.Robot.Editor
             AnimatorState sChargeL = AddState(sm, "LaserCharge_Left", chargeL, new Vector3(640, 260, 0));
             AnimatorState sFireR = AddState(sm, "LaserFire_Right", fireR, new Vector3(900, 40, 0));
             AnimatorState sFireL = AddState(sm, "LaserFire_Left", fireL, new Vector3(900, 260, 0));
+            AnimatorState sDeathR = AddState(sm, "Death_Right", deathRight, new Vector3(640, -100, 0));
+            AnimatorState sDeathL = AddState(sm, "Death_Left", deathLeft, new Vector3(640, 400, 0));
 
             sm.defaultState = sIdleL;
 
@@ -383,8 +400,8 @@ namespace MiniJam.Enemies.Robot.Editor
             AddConditionTransition(sIdleL, sWalkL, false, 0.03f, ("Speed", AnimatorConditionMode.Greater, 0.15f));
             AddConditionTransition(sWalkL, sIdleL, false, 0.04f, ("Speed", AnimatorConditionMode.Less, 0.15f));
 
-            AddAnyTransition(sm, sTurnRtoL, ("Turn", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f));
-            AddAnyTransition(sm, sTurnLtoR, ("Turn", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f));
+            AddAnyTransition(sm, sTurnRtoL, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("Turn", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f));
+            AddAnyTransition(sm, sTurnLtoR, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("Turn", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f));
             AddExitTransition(sTurnRtoL, sIdleL);
             AddExitTransition(sTurnLtoR, sIdleR);
 
@@ -400,22 +417,133 @@ namespace MiniJam.Enemies.Robot.Editor
             AddConditionTransition(sWalkL, sChargeL, false, 0.04f, ("IsAiming", AnimatorConditionMode.If, 0f));
             AddConditionTransition(sChargeL, sIdleL, false, 0.04f, ("IsAiming", AnimatorConditionMode.IfNot, 0f));
 
-            AddAnyTransition(sm, sFireR, ("Fire", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f));
-            AddAnyTransition(sm, sFireL, ("Fire", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f));
+            AddAnyTransition(sm, sFireR, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("Fire", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f));
+            AddAnyTransition(sm, sFireL, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("Fire", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f));
             AddExitTransition(sFireR, sChargeR);
             AddExitTransition(sFireL, sChargeL);
+
+            AddAnyTransition(sm, sDeathR, ("IsDead", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f));
+            AddAnyTransition(sm, sDeathL, ("IsDead", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f));
 
             EditorUtility.SetDirty(controller);
             return controller;
         }
 
-        private static Sprite[] LoadSequence(string prefix, int count, Sprite fallback)
+        public static AnimatorController BuildBossAnimatorController()
+        {
+            EnsureFolder(BossAnimDir);
+
+            Sprite fallbackR = LoadMobSprite(BossIdleRight01Path, true, BossPixelsPerUnit, true);
+            Sprite fallbackL = LoadMobSprite(BossIdleLeft01Path, true, BossPixelsPerUnit, true);
+            if (fallbackR == null || fallbackL == null)
+            {
+                return AssetDatabase.LoadAssetAtPath<AnimatorController>(BossControllerPath);
+            }
+
+            Sprite[] idleR = LoadSequence(BossSpritesDir + "/Idle/Boss_Idle_Right_", 4, fallbackR, BossPixelsPerUnit);
+            Sprite[] idleL = LoadSequence(BossSpritesDir + "/Idle/Boss_Idle_Left_", 4, fallbackL, BossPixelsPerUnit);
+            Sprite[] walkR = LoadSequence(BossSpritesDir + "/Walk/Boss_Walk_Right_", 4, fallbackR, BossPixelsPerUnit);
+            Sprite[] walkL = LoadSequence(BossSpritesDir + "/Walk/Boss_Walk_Left_", 4, fallbackL, BossPixelsPerUnit);
+            Sprite[] dashR = LoadSequence(BossSpritesDir + "/Dash/Boss_Dash_Right_", 4, fallbackR, BossPixelsPerUnit);
+            Sprite[] dashL = LoadSequence(BossSpritesDir + "/Dash/Boss_Dash_Left_", 4, fallbackL, BossPixelsPerUnit);
+            Sprite[] laserR = LoadSequence(BossSpritesDir + "/Laser/Boss_Laser_Right_", 4, fallbackR, BossPixelsPerUnit);
+            Sprite[] laserL = LoadSequence(BossSpritesDir + "/Laser/Boss_Laser_Left_", 4, fallbackL, BossPixelsPerUnit);
+            Sprite[] deathR = LoadSequence(BossSpritesDir + "/Death/Boss_Death_Right_", 4, fallbackR, BossPixelsPerUnit);
+            Sprite[] deathL = LoadSequence(BossSpritesDir + "/Death/Boss_Death_Left_", 4, fallbackL, BossPixelsPerUnit);
+            // Also ensure Slam sprites are imported properly for future use
+            LoadSequence(BossSpritesDir + "/Slam/Boss_Slam_Right_", 4, fallbackR, BossPixelsPerUnit);
+            LoadSequence(BossSpritesDir + "/Slam/Boss_Slam_Left_", 4, fallbackL, BossPixelsPerUnit);
+
+            Sprite frontBoss = LoadMobSprite(BossFrontPath, true, BossPixelsPerUnit, true);
+            AnimationClip clipIdleR = frontBoss != null
+                ? CreateBossLoopClipWithEye(BossAnimDir + "/Boss_Idle_Right.anim", new[] { frontBoss }, 0.6f, new Vector2(0f, 2.06f))
+                : CreateBossLoopClipWithEye(BossAnimDir + "/Boss_Idle_Right.anim", idleR, 0.2f, new Vector2(0.11f, 2.06f));
+            AnimationClip clipIdleL = frontBoss != null
+                ? CreateBossLoopClipWithEye(BossAnimDir + "/Boss_Idle_Left.anim", new[] { frontBoss }, 0.6f, new Vector2(0f, 2.06f))
+                : CreateBossLoopClipWithEye(BossAnimDir + "/Boss_Idle_Left.anim", idleL, 0.2f, new Vector2(-0.11f, 2.06f));
+            AnimationClip clipWalkR = CreateBossLoopClipWithEye(BossAnimDir + "/Boss_Walk_Right.anim", walkR, 0.16f, new Vector2(0.12f, 2.04f));
+            AnimationClip clipWalkL = CreateBossLoopClipWithEye(BossAnimDir + "/Boss_Walk_Left.anim", walkL, 0.16f, new Vector2(-0.12f, 2.04f));
+            AnimationClip clipDashR = CreateBossDashClip(BossAnimDir + "/Boss_Dash_Right.anim", dashR, 1);
+            AnimationClip clipDashL = CreateBossDashClip(BossAnimDir + "/Boss_Dash_Left.anim", dashL, -1);
+            AnimationClip clipChargeR = CreateBossLaserChargeClip(BossAnimDir + "/Boss_LaserCharge_Right.anim", laserR[0], laserR[1], 1);
+            AnimationClip clipChargeL = CreateBossLaserChargeClip(BossAnimDir + "/Boss_LaserCharge_Left.anim", laserL[0], laserL[1], -1);
+            // Use clean glowing-eye frame 2 (laserR[1]) for live firing so our 4-stage pixel LaserFX shoots cleanly at any angle
+            AnimationClip clipFireR = CreateBossLaserFireClip(BossAnimDir + "/Boss_LaserFire_Right.anim", laserR[1], laserR[3], 1);
+            AnimationClip clipFireL = CreateBossLaserFireClip(BossAnimDir + "/Boss_LaserFire_Left.anim", laserL[1], laserL[3], -1);
+            AnimationClip clipDeathR = CreateDeathClip(BossAnimDir + "/Boss_Death_Right.anim", deathR, 0.18f);
+            AnimationClip clipDeathL = CreateDeathClip(BossAnimDir + "/Boss_Death_Left.anim", deathL, 0.18f);
+
+            AnimatorController controller = GetOrResetController(BossControllerPath);
+            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            controller.AddParameter("Facing", AnimatorControllerParameterType.Int);
+            controller.AddParameter("IsLaserCharging", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("IsLaserFiring", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("IsDashing", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("IsDead", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Dash", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Hurt", AnimatorControllerParameterType.Trigger);
+
+            AnimatorStateMachine sm = controller.layers[0].stateMachine;
+
+            AnimatorState sIdleR = AddState(sm, "Idle_Right", clipIdleR, new Vector3(240, 40, 0));
+            AnimatorState sIdleL = AddState(sm, "Idle_Left", clipIdleL, new Vector3(240, 260, 0));
+            AnimatorState sWalkR = AddState(sm, "Walk_Right", clipWalkR, new Vector3(480, 40, 0));
+            AnimatorState sWalkL = AddState(sm, "Walk_Left", clipWalkL, new Vector3(480, 260, 0));
+            AnimatorState sDashR = AddState(sm, "Dash_Right", clipDashR, new Vector3(760, -40, 0));
+            AnimatorState sDashL = AddState(sm, "Dash_Left", clipDashL, new Vector3(760, 340, 0));
+            AnimatorState sChargeR = AddState(sm, "LaserCharge_Right", clipChargeR, new Vector3(760, 50, 0));
+            AnimatorState sChargeL = AddState(sm, "LaserCharge_Left", clipChargeL, new Vector3(760, 250, 0));
+            AnimatorState sFireR = AddState(sm, "LaserFire_Right", clipFireR, new Vector3(1020, 50, 0));
+            AnimatorState sFireL = AddState(sm, "LaserFire_Left", clipFireL, new Vector3(1020, 250, 0));
+            AnimatorState sDeathR = AddState(sm, "Death_Right", clipDeathR, new Vector3(240, -100, 0));
+            AnimatorState sDeathL = AddState(sm, "Death_Left", clipDeathL, new Vector3(240, 400, 0));
+
+            sm.defaultState = sIdleL;
+
+            AddConditionTransition(sIdleR, sWalkR, false, 0.03f, ("Speed", AnimatorConditionMode.Greater, 0.15f));
+            AddConditionTransition(sWalkR, sIdleR, false, 0.04f, ("Speed", AnimatorConditionMode.Less, 0.15f));
+            AddConditionTransition(sIdleL, sWalkL, false, 0.03f, ("Speed", AnimatorConditionMode.Greater, 0.15f));
+            AddConditionTransition(sWalkL, sIdleL, false, 0.04f, ("Speed", AnimatorConditionMode.Less, 0.15f));
+
+            AddConditionTransition(sIdleR, sIdleL, false, 0.02f, ("Facing", AnimatorConditionMode.Less, 0f));
+            AddConditionTransition(sIdleL, sIdleR, false, 0.02f, ("Facing", AnimatorConditionMode.Greater, 0f));
+            AddConditionTransition(sWalkR, sWalkL, false, 0.02f, ("Facing", AnimatorConditionMode.Less, 0f));
+            AddConditionTransition(sWalkL, sWalkR, false, 0.02f, ("Facing", AnimatorConditionMode.Greater, 0f));
+
+            // Dash
+            AddAnyTransition(sm, sDashR, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("IsDashing", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f));
+            AddAnyTransition(sm, sDashL, ("IsDead", AnimatorConditionMode.IfNot, 0f), ("IsDashing", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f));
+            AddConditionTransition(sDashR, sIdleR, false, 0.05f, ("IsDashing", AnimatorConditionMode.IfNot, 0f));
+            AddConditionTransition(sDashL, sIdleL, false, 0.05f, ("IsDashing", AnimatorConditionMode.IfNot, 0f));
+
+            // Laser Charge -> Laser Fire -> Idle
+            AddConditionTransition(sIdleR, sChargeR, false, 0.03f, ("IsLaserCharging", AnimatorConditionMode.If, 0f));
+            AddConditionTransition(sWalkR, sChargeR, false, 0.03f, ("IsLaserCharging", AnimatorConditionMode.If, 0f));
+            AddConditionTransition(sChargeR, sFireR, false, 0.02f, ("IsLaserFiring", AnimatorConditionMode.If, 0f));
+            AddConditionTransition(sChargeR, sIdleR, false, 0.04f, ("IsLaserCharging", AnimatorConditionMode.IfNot, 0f), ("IsLaserFiring", AnimatorConditionMode.IfNot, 0f));
+            AddConditionTransition(sFireR, sIdleR, false, 0.04f, ("IsLaserFiring", AnimatorConditionMode.IfNot, 0f));
+
+            AddConditionTransition(sIdleL, sChargeL, false, 0.03f, ("IsLaserCharging", AnimatorConditionMode.If, 0f));
+            AddConditionTransition(sWalkL, sChargeL, false, 0.03f, ("IsLaserCharging", AnimatorConditionMode.If, 0f));
+            AddConditionTransition(sChargeL, sFireL, false, 0.02f, ("IsLaserFiring", AnimatorConditionMode.If, 0f));
+            AddConditionTransition(sChargeL, sIdleL, false, 0.04f, ("IsLaserCharging", AnimatorConditionMode.IfNot, 0f), ("IsLaserFiring", AnimatorConditionMode.IfNot, 0f));
+            AddConditionTransition(sFireL, sIdleL, false, 0.04f, ("IsLaserFiring", AnimatorConditionMode.IfNot, 0f));
+
+            // Death
+            AddAnyTransition(sm, sDeathR, ("IsDead", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Greater, 0f));
+            AddAnyTransition(sm, sDeathL, ("IsDead", AnimatorConditionMode.If, 0f), ("Facing", AnimatorConditionMode.Less, 0f));
+
+            EditorUtility.SetDirty(controller);
+            return controller;
+        }
+
+        private static Sprite[] LoadSequence(string prefix, int count, Sprite fallback, float ppu)
         {
             Sprite[] arr = new Sprite[count];
             for (int i = 0; i < count; i++)
             {
                 string path = $"{prefix}{(i + 1):D2}.png";
-                Sprite s = LoadMobSprite(path, true, 256f, true);
+                Sprite s = LoadMobSprite(path, true, ppu, true);
                 arr[i] = s != null ? s : fallback;
             }
             return arr;
@@ -434,7 +562,7 @@ namespace MiniJam.Enemies.Robot.Editor
             return clip;
         }
 
-        private static AnimationClip CreateFrameWalkClip(string path, Sprite[] frames, float stepSeconds)
+        private static AnimationClip CreateFrameLoopClip(string path, Sprite[] frames, float stepSeconds)
         {
             AnimationClip clip = CreateOrReplaceClip(path, true);
             (float, Sprite)[] keys = new (float, Sprite)[frames.Length + 1];
@@ -445,6 +573,20 @@ namespace MiniJam.Enemies.Robot.Editor
             keys[frames.Length] = (frames.Length * stepSeconds, frames[0]);
             SetSpriteKeyframes(clip, "Body", keys);
             ResetBodyTransformCurves(clip, frames.Length * stepSeconds);
+            EditorUtility.SetDirty(clip);
+            return clip;
+        }
+
+        private static AnimationClip CreateDeathClip(string path, Sprite[] frames, float stepSeconds)
+        {
+            AnimationClip clip = CreateOrReplaceClip(path, false);
+            (float, Sprite)[] keys = new (float, Sprite)[frames.Length];
+            for (int i = 0; i < frames.Length; i++)
+            {
+                keys[i] = (i * stepSeconds, frames[i]);
+            }
+            SetSpriteKeyframes(clip, "Body", keys);
+            ResetBodyTransformCurves(clip, (frames.Length - 1) * stepSeconds);
             EditorUtility.SetDirty(clip);
             return clip;
         }
@@ -478,7 +620,7 @@ namespace MiniJam.Enemies.Robot.Editor
             AnimationClip clip = CreateIdleClip(path, sprite);
             float eyeX = dir == 0 ? 0f : 0.211f * dir;
             float eyeY = dir == 0 ? 1.546f : 1.564f;
-            SetSteppedFirePointKeyframes(clip,
+            SetSteppedChildPointKeyframes(clip, "FirePoint",
                 (0f, new Vector2(eyeX, eyeY)),
                 (0.4f, new Vector2(eyeX, eyeY + 0.03f)),
                 (0.8f, new Vector2(eyeX, eyeY)));
@@ -488,8 +630,8 @@ namespace MiniJam.Enemies.Robot.Editor
 
         private static AnimationClip CreateLaserWalkClip(string path, Sprite[] frames, float stepSeconds, int dir)
         {
-            AnimationClip clip = CreateFrameWalkClip(path, frames, stepSeconds);
-            SetSteppedFirePointKeyframes(clip,
+            AnimationClip clip = CreateFrameLoopClip(path, frames, stepSeconds);
+            SetSteppedChildPointKeyframes(clip, "FirePoint",
                 (0f * stepSeconds, new Vector2(0.279f * dir, 1.526f)),
                 (1f * stepSeconds, new Vector2(0.302f * dir, 1.556f)),
                 (2f * stepSeconds, new Vector2(0.277f * dir, 1.515f)),
@@ -502,7 +644,7 @@ namespace MiniJam.Enemies.Robot.Editor
         private static AnimationClip CreateLaserTurnClip(string path, Sprite startSprite, Sprite midFrontSprite, Sprite endSprite, int startDir, int endDir)
         {
             AnimationClip clip = CreateTurnClip(path, startSprite, midFrontSprite, endSprite);
-            SetSteppedFirePointKeyframes(clip,
+            SetSteppedChildPointKeyframes(clip, "FirePoint",
                 (0f, new Vector2(0.211f * startDir, 1.564f)),
                 (0.035f, new Vector2(0f, 1.546f)),
                 (0.11f, new Vector2(0.211f * endDir, 1.564f)));
@@ -518,7 +660,7 @@ namespace MiniJam.Enemies.Robot.Editor
                 (0.18f, fullCharge),
                 (0.36f, chargeStart));
             ResetBodyTransformCurves(clip, 0.36f);
-            SetSteppedFirePointKeyframes(clip,
+            SetSteppedChildPointKeyframes(clip, "FirePoint",
                 (0f, new Vector2(0.296f * dir, 1.446f)),
                 (0.18f, new Vector2(0.326f * dir, 1.362f)),
                 (0.36f, new Vector2(0.296f * dir, 1.446f)));
@@ -534,7 +676,7 @@ namespace MiniJam.Enemies.Robot.Editor
                 (0.10f, recoilFrame),
                 (0.22f, recoilFrame));
             ResetBodyTransformCurves(clip, 0.22f);
-            SetSteppedFirePointKeyframes(clip,
+            SetSteppedChildPointKeyframes(clip, "FirePoint",
                 (0f, new Vector2(0.354f * dir, 1.346f)),
                 (0.10f, new Vector2(-0.162f * dir, 1.549f)),
                 (0.22f, new Vector2(-0.162f * dir, 1.549f)));
@@ -542,7 +684,64 @@ namespace MiniJam.Enemies.Robot.Editor
             return clip;
         }
 
-        private static void SetSteppedFirePointKeyframes(AnimationClip clip, params (float time, Vector2 pos)[] frames)
+        private static AnimationClip CreateBossLoopClipWithEye(string path, Sprite[] frames, float stepSeconds, Vector2 eyePos)
+        {
+            AnimationClip clip = CreateFrameLoopClip(path, frames, stepSeconds);
+            SetSteppedChildPointKeyframes(clip, "EyeFirePoint", (0f, eyePos), (frames.Length * stepSeconds, eyePos));
+            EditorUtility.SetDirty(clip);
+            return clip;
+        }
+
+        private static AnimationClip CreateBossDashClip(string path, Sprite[] frames, int dir)
+        {
+            // 0.00-0.38s windup coil -> 0.40s forward lunge impact -> 0.72s recovery pose
+            AnimationClip clip = CreateOrReplaceClip(path, false);
+            SetSpriteKeyframes(clip, "Body",
+                (0f, frames[0]),
+                (0.20f, frames[1]),
+                (0.38f, frames[2]),
+                (0.75f, frames[3]));
+            ResetBodyTransformCurves(clip, 0.75f);
+            SetSteppedChildPointKeyframes(clip, "EyeFirePoint",
+                (0f, new Vector2(0.18f * dir, 1.92f)),
+                (0.38f, new Vector2(0.26f * dir, 1.82f)),
+                (0.75f, new Vector2(0.14f * dir, 2.02f)));
+            EditorUtility.SetDirty(clip);
+            return clip;
+        }
+
+        private static AnimationClip CreateBossLaserChargeClip(string path, Sprite f1, Sprite f2, int dir)
+        {
+            AnimationClip clip = CreateOrReplaceClip(path, true);
+            SetSpriteKeyframes(clip, "Body",
+                (0f, f1),
+                (0.18f, f2),
+                (0.36f, f1));
+            ResetBodyTransformCurves(clip, 0.36f);
+            SetSteppedChildPointKeyframes(clip, "EyeFirePoint",
+                (0f, new Vector2(0.10f * dir, 2.05f)),
+                (0.18f, new Vector2(0.14f * dir, 2.09f)),
+                (0.36f, new Vector2(0.10f * dir, 2.05f)));
+            EditorUtility.SetDirty(clip);
+            return clip;
+        }
+
+        private static AnimationClip CreateBossLaserFireClip(string path, Sprite glowFrame, Sprite afterFrame, int dir)
+        {
+            AnimationClip clip = CreateOrReplaceClip(path, true);
+            SetSpriteKeyframes(clip, "Body",
+                (0f, glowFrame),
+                (0.25f, glowFrame),
+                (0.50f, glowFrame));
+            ResetBodyTransformCurves(clip, 0.50f);
+            SetSteppedChildPointKeyframes(clip, "EyeFirePoint",
+                (0f, new Vector2(0.15f * dir, 2.08f)),
+                (0.50f, new Vector2(0.15f * dir, 2.08f)));
+            EditorUtility.SetDirty(clip);
+            return clip;
+        }
+
+        private static void SetSteppedChildPointKeyframes(AnimationClip clip, string childPath, params (float time, Vector2 pos)[] frames)
         {
             Keyframe[] xKeys = new Keyframe[frames.Length];
             Keyframe[] yKeys = new Keyframe[frames.Length];
@@ -555,9 +754,9 @@ namespace MiniJam.Enemies.Robot.Editor
                 zKeys[i] = new Keyframe(frames[i].time, 0f, float.PositiveInfinity, float.PositiveInfinity);
             }
 
-            clip.SetCurve("FirePoint", typeof(Transform), "m_LocalPosition.x", new AnimationCurve(xKeys));
-            clip.SetCurve("FirePoint", typeof(Transform), "m_LocalPosition.y", new AnimationCurve(yKeys));
-            clip.SetCurve("FirePoint", typeof(Transform), "m_LocalPosition.z", new AnimationCurve(zKeys));
+            clip.SetCurve(childPath, typeof(Transform), "m_LocalPosition.x", new AnimationCurve(xKeys));
+            clip.SetCurve(childPath, typeof(Transform), "m_LocalPosition.y", new AnimationCurve(yKeys));
+            clip.SetCurve(childPath, typeof(Transform), "m_LocalPosition.z", new AnimationCurve(zKeys));
         }
 
         private static void ResetBodyTransformCurves(AnimationClip clip, float duration)
@@ -578,7 +777,6 @@ namespace MiniJam.Enemies.Robot.Editor
                 return AnimatorController.CreateAnimatorControllerAtPath(path);
             }
 
-            // Preserve asset GUID so existing scene/prefab Animator references never break.
             while (controller.parameters.Length > 0)
             {
                 controller.RemoveParameter(0);
